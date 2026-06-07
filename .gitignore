@@ -1,0 +1,26 @@
+# Dependencies and Build Artifacts
+/dist/
+/build/
+node_modules/
+vendor/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# Editor and IDE files
+.vscode/
+*.swp
+*~
+*workspace
+
+# Logs and temporary data
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Specifics
+AGENTS.md
+.omo/
+agents/
+
