@@ -3,7 +3,7 @@ coinbin
 
 A Open Source Browser Based Bitcoin Wallet. Version 1.7 beta by OutCast3k
 
-Live version available at http://coinb.in/ or coinbin3ravkwb24f7rmxx6w3snkjw45jhs5lxbh3yfeg3vpt6janwqd.onion
+Live version available at https://coinb.in/ or coinbin3ravkwb24f7rmxx6w3snkjw45jhs5lxbh3yfeg3vpt6janwqd.onion
 
 Github URL: https://github.com/OutCast3k/coinbin/
 

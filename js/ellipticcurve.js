@@ -4,7 +4,8 @@
 * Only Fp curves implemented for now
 * 
 * Copyright Tom Wu, bitaddress.org  BSD License.
-* http://www-cs-students.stanford.edu/~tjw/jsbn/LICENSE
+* https://xenon.stanford.edu/~tjw/jsbn/LICENSE
+* more info https://xenon.stanford.edu/~tjw/jsbn/ec.js
 */
 (function () {
 
@@ -64,7 +65,7 @@
 	* return a sqrt root - the routine verifies that the calculation
 	* returns the right value - if none exists it returns null.
 	* 
-	* Copyright (c) 2000 - 2011 The Legion Of The Bouncy Castle (http://www.bouncycastle.org)
+	* Copyright (c) 2000 - 2011 The Legion Of The Bouncy Castle (https://www.bouncycastle.org)
 	* Ported to JavaScript by bitaddress.org
 	*/
 	ec.FieldElementFp.prototype.sqrt = function () {
@@ -114,7 +115,7 @@
 	};
 
 	/*
-	* Copyright (c) 2000 - 2011 The Legion Of The Bouncy Castle (http://www.bouncycastle.org)
+	* Copyright (c) 2000 - 2011 The Legion Of The Bouncy Castle (https://www.bouncycastle.org)
 	* Ported to JavaScript by bitaddress.org
 	*/
 	ec.FieldElementFp.fastLucasSequence = function (p, P, Q, k) {
@@ -593,7 +594,7 @@
 	};
 
 	/*
-	* Copyright (c) 2000 - 2011 The Legion Of The Bouncy Castle (http://www.bouncycastle.org)
+	* Copyright (c) 2000 - 2011 The Legion Of The Bouncy Castle (https://www.bouncycastle.org)
 	* Ported to JavaScript by bitaddress.org
 	*
 	* Number yTilde
