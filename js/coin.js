@@ -1,8 +1,8 @@
 /*
  Coinjs 0.01 beta by OutCast3k{at}gmail.com
- A bitcoin framework.
+ A Blackcoin framework.
 
- http://github.com/OutCast3k/coinjs or http://coinb.in/coinjs
+ https://github.com/OutCast3k/coinjs or https://blackbin.blackcoin.nl
 */
 
 (function () {
@@ -10,22 +10,23 @@
 	var coinjs = window.coinjs = function () { };
 
 	/* public vars */
-	coinjs.pub = 0x00;
-	coinjs.priv = 0x80;
-	coinjs.multisig = 0x05;
+	coinjs.pub = 0x19;
+	coinjs.priv = 0x99;
+	coinjs.multisig = 0x55;
 	coinjs.hdkey = {'prv':0x0488ade4, 'pub':0x0488b21e};
-	coinjs.bech32 = {'charset':'qpzry9x8gf2tvdw0s3jn54khce6mua7l', 'version':0, 'hrp':'bc'};
+	coinjs.hdkey_segwit = {'prv':0x04b243e6, 'pub':0x04b24746};
+	coinjs.bech32 = {'charset':'qpzry9x8gf2tvdw0s3jn54khce6mua7l', 'version':0, 'hrp':'blk'};
 
 	coinjs.compressed = false;
 
 	/* other vars */
-	coinjs.developer = '33tht1bKDgZVxb39MnZsWa8oxHXHvUYE4G'; //bitcoin
+	coinjs.developer = 'BKDvboD1CzZ5KycP1FRSXRoi7XXhHoQhS1'; //blackcoin
 
-	/* bit(coinb.in) api vars */
-	coinjs.hostname	= ((document.location.hostname.split(".")[(document.location.hostname.split(".")).length-1]) == 'onion') ? 'coinbin3ravkwb24f7rmxx6w3snkjw45jhs5lxbh3yfeg3vpt6janwqd.onion' : 'coinb.in';
-	coinjs.host = ('https:'==document.location.protocol?'https://':'http://')+coinjs.hostname+'/api/';
-	coinjs.uid = '1';
-	coinjs.key = '12345678901234567890123456789012';
+	/* chainz.cryptoid.info api vars */
+	coinjs.hostname	= 'chainz.cryptoid.info';
+	coinjs.host = 'https://chainz.cryptoid.info/blk/api.dws';
+	coinjs.uid = '';
+	coinjs.key = '1205735eba8c';
 
 	/* start of address functions */
 
@@ -52,7 +53,7 @@
 		x += window.history.length;
 		x += coinjs.random(64);
 		x += navigator.userAgent;
-		x += 'coinb.in';
+		x += 'blackbin';
 		x += (Crypto.util.randomBytes(64)).join("");
 		x += x.length;
 		var dateObj = new Date();
@@ -193,8 +194,9 @@
 	/* create a new segwit bech32 encoded address */
 	coinjs.bech32Address = function(pubkey){
 		var program = ripemd160(Crypto.SHA256(Crypto.util.hexToBytes(pubkey), {asBytes: true}), {asBytes: true});
-		var address = coinjs.bech32_encode(coinjs.bech32.hrp, [coinjs.bech32.version].concat(coinjs.bech32_convert(program, 8, 5, true))); 
-		return {'address':address, 'type':'bech32', 'redeemscript':Crypto.util.bytesToHex(program)};
+		var address = coinjs.bech32_encode(coinjs.bech32.hrp, [coinjs.bech32.version].concat(coinjs.bech32_convert(program, 8, 5, true)));
+		var witnessScript = [0x00, 0x14].concat(program);
+		return {'address':address, 'type':'bech32', 'redeemscript':Crypto.util.bytesToHex(witnessScript)};
 	}
 
 	/* extract the redeemscript from a bech32 address */
@@ -321,7 +323,7 @@
 
 	/* retreive the balance from a given address */
 	coinjs.addressBalance = function(address, callback){
-		coinjs.ajax(coinjs.host+'?uid='+coinjs.uid+'&key='+coinjs.key+'&setmodule=addresses&request=bal&address='+address+'&r='+Math.random(), callback, "GET");
+		coinjs.ajax(coinjs.host+'?q=getbalance&a='+address+'&key='+coinjs.key, callback, "GET");
 	}
 
 	/* decompress an compressed public key */
@@ -373,7 +375,7 @@
 		return ret;
 	}	
 
-	coinjs.	bech32_verifyChecksum = function(hrp, data) {
+	coinjs.bech32_verifyChecksum = function(hrp, data) {
 		return coinjs.bech32_polymod(coinjs.bech32_hrpExpand(hrp).concat(data)) === 1;
 	}
 
@@ -787,6 +789,16 @@
 				var checksum = hash.slice(0, 4);
 				var ret = prv.concat(checksum);
 				o.privkey = coinjs.base58encode(ret);
+
+				//encode zprv key (segwit)
+				var zprv = (coinjs.numToBytes(coinjs.hdkey_segwit.prv, 4)).reverse();
+				zprv = zprv.concat(k);
+				zprv.push(0x00);
+				zprv = zprv.concat(Crypto.util.hexToBytes(data.privkey));
+				var zhash = Crypto.SHA256( Crypto.SHA256(zprv, { asBytes: true } ), { asBytes: true } );
+				var zchecksum = zhash.slice(0, 4);
+				var zret = zprv.concat(zchecksum);
+				o.segwit_privkey = coinjs.base58encode(zret);
 			}
 
 			//encode xpub key
@@ -798,6 +810,15 @@
 				var checksum = hash.slice(0, 4);
 				var ret = pub.concat(checksum);
 				o.pubkey = coinjs.base58encode(ret);
+
+				//encode zpub key (segwit)
+				var zpub = (coinjs.numToBytes(coinjs.hdkey_segwit.pub, 4)).reverse();
+				zpub = zpub.concat(k);
+				zpub = zpub.concat(Crypto.util.hexToBytes(data.pubkey));
+				var zhash = Crypto.SHA256( Crypto.SHA256(zpub, { asBytes: true } ), { asBytes: true } );
+				var zchecksum = zhash.slice(0, 4);
+				var zret = zpub.concat(zchecksum);
+				o.segwit_pubkey = coinjs.base58encode(zret);
 			}
 			return o;
 		}
@@ -980,11 +1001,12 @@
 	coinjs.transaction = function() {
 
 		var r = {};
-		r.version = 1;
+		r.version = 2;
 		r.lock_time = 0;
 		r.ins = [];
 		r.outs = [];
 		r.witness = false;
+		r.nTime = 0;
 		r.timestamp = null;
 		r.block = null;
 
@@ -1050,7 +1072,7 @@
 		/* add data to a transaction */
 		r.adddata = function(data){
 			var r = false;
-			if(((data.match(/^[a-f0-9]+$/gi)) && data.length<160) && (data.length%2)==0) {
+			if(((data.match(/^[a-f0-9]+$/gi)) && data.length<=440) && (data.length%2)==0) {
 				var s = coinjs.script();
 				s.writeOp(106); // OP_RETURN
 				s.writeBytes(Crypto.util.hexToBytes(data));
@@ -1064,12 +1086,12 @@
 
 		/* list unspent transactions */
 		r.listUnspent = function(address, callback) {
-			coinjs.ajax(coinjs.host+'?uid='+coinjs.uid+'&key='+coinjs.key+'&setmodule=addresses&request=unspent&address='+address+'&r='+Math.random(), callback, "GET");
+			coinjs.ajax(coinjs.host+'?q=unspent&active='+address+'&key='+coinjs.key, callback, "GET");
 		}
 
 		/* list transaction data */
 		r.getTransaction = function(txid, callback) {
-			coinjs.ajax(coinjs.host+'?uid='+coinjs.uid+'&key='+coinjs.key+'&setmodule=bitcoin&request=gettransaction&txid='+txid+'&r='+Math.random(), callback, "GET");
+			coinjs.ajax(coinjs.host+'?q=txinfo&t='+txid+'&key='+coinjs.key, callback, "GET");
 		}
 
 		/* add unspent to transaction */
@@ -1081,47 +1103,45 @@
 				var total = 0;
 				var x = {};
 
-				if (window.DOMParser) {
-					parser=new DOMParser();
-					xmlDoc=parser.parseFromString(data,"text/xml");
-				} else {
-					xmlDoc=new ActiveXObject("Microsoft.XMLDOM");
-					xmlDoc.async=false;
-					xmlDoc.loadXML(data);
+				var jsonData;
+				try {
+					jsonData = JSON.parse(data);
+				} catch(e) {
+					x.result = "error";
+					x.unspent = null;
+					x.value = 0;
+					x.total = 0;
+					x.response = "Failed to parse unspent data";
+					return callback(x);
 				}
 
-				var unspent = xmlDoc.getElementsByTagName("unspent")[0];
+				var outputs = jsonData.unspent_outputs || [];
 
-				if(unspent){ 
-					for(i=1;i<=unspent.childElementCount;i++){
-						var u = xmlDoc.getElementsByTagName("unspent_"+i)[0]
-						var txhash = (u.getElementsByTagName("tx_hash")[0].childNodes[0].nodeValue).match(/.{1,2}/g).reverse().join("")+'';
-						var n = u.getElementsByTagName("tx_output_n")[0].childNodes[0].nodeValue;
-						var scr = script || u.getElementsByTagName("script")[0].childNodes[0].nodeValue;
+				for(var i=0; i<outputs.length; i++){
+					var u = outputs[i];
+					var txhash = (u.tx_hash).match(/.{1,2}/g).reverse().join("")+'';
+					var n = u.tx_ouput_n;
+					var scr = script || u.script;
 
-						if(segwit){
-							/* this is a small hack to include the value with the redeemscript to make the signing procedure smoother. 
-							It is not standard and removed during the signing procedure. */
-
-							s = coinjs.script();
-							s.writeBytes(Crypto.util.hexToBytes(script));
-							s.writeOp(0);
-							s.writeBytes(coinjs.numToBytes(u.getElementsByTagName("value")[0].childNodes[0].nodeValue*1, 8));
-							scr = Crypto.util.bytesToHex(s.buffer);
-						}
-
-						var seq = sequence || false;
-						self.addinput(txhash, n, scr, seq);
-						value += u.getElementsByTagName("value")[0].childNodes[0].nodeValue*1;
-						total++;
+					if(segwit){
+						s = coinjs.script();
+						s.writeBytes(Crypto.util.hexToBytes(script));
+						s.writeOp(0);
+						s.writeBytes(coinjs.numToBytes(u.value, 8));
+						scr = Crypto.util.bytesToHex(s.buffer);
 					}
+
+					var seq = sequence || false;
+					self.addinput(txhash, n, scr, seq);
+					value += u.value;
+					total++;
 				}
 
-				x.result = xmlDoc.getElementsByTagName("result")[0].childNodes[0].nodeValue;
-				x.unspent = unspent;
+				x.result = (total > 0) ? "1" : "0";
+				x.unspent = outputs;
 				x.value = value;
 				x.total = total;
-				x.response = xmlDoc.getElementsByTagName("response")[0].childNodes[0].nodeValue;
+				x.response = (total > 0) ? "success" : "no unspent outputs";
 
 				return callback(x);
 			});
@@ -1140,7 +1160,7 @@
 		/* broadcast a transaction */
 		r.broadcast = function(callback, txhex){
 			var tx = txhex || this.serialize();
-			coinjs.ajax(coinjs.host+'?uid='+coinjs.uid+'&key='+coinjs.key+'&setmodule=bitcoin&request=sendrawtransaction', callback, "POST", ["rawtx="+tx]);
+			coinjs.ajax(coinjs.host+'?q=pushtx&key='+coinjs.key, callback, "POST", [tx], 'text/plain');
 		}
 
 		/* generate the transaction hash to sign from a transaction input */
@@ -1226,7 +1246,7 @@
 		/* generate a segwit transaction hash to sign from a transaction input */
 		r.transactionHashSegWitV0 = function(index, sigHashType){
 			/* 
-			   Notice: coinb.in by default, deals with segwit transactions in a non-standard way.
+			   Notice: blackbin by default, deals with segwit transactions in a non-standard way.
 			   Segwit transactions require that input values are included in the transaction hash.
 			   To save wasting resources and potentially slowing down this service, we include the amount with the 
 			   redeem script to generate the transaction hash and remove it after its signed.
@@ -1667,6 +1687,10 @@
 			var buffer = [];
 			buffer = buffer.concat(coinjs.numToBytes(parseInt(this.version),4));
 
+			if(this.version < 2){
+				buffer = buffer.concat(coinjs.numToBytes(parseInt(this.nTime || 0),4));
+			}
+
 			if(coinjs.isArray(this.witness)){
 				buffer = buffer.concat([0x00, 0x01]);
 			}
@@ -1740,6 +1764,10 @@
 
 			var obj = new coinjs.transaction();
 			obj.version = readAsInt(4);
+
+			if(obj.version < 2){
+				obj.nTime = readAsInt(4);
+			}
 
 			if(buffer[pos] == 0x00 && buffer[pos+1] == 0x01){
 				// segwit transaction
@@ -1921,7 +1949,7 @@
 	}
 
 	/* raw ajax function to avoid needing bigger frame works like jquery, mootools etc */
-	coinjs.ajax = function(u, f, m, a){
+	coinjs.ajax = function(u, f, m, a, contentType){
 		var x = false;
 		try{
 			x = new ActiveXObject('Msxml2.XMLHTTP')
@@ -1944,10 +1972,21 @@
 		};
 
 		if(m == 'POST'){
-			x.setRequestHeader('Content-type','application/x-www-form-urlencoded');
+			var ct = contentType || 'application/x-www-form-urlencoded';
+			x.setRequestHeader('Content-type', ct);
 		}
 
-		x.send(a);
+		if(a && a.length > 0) {
+			var sendData;
+			if(ct === 'text/plain') {
+				sendData = a[0];
+			} else {
+				sendData = a.join('&');
+			}
+			x.send(sendData);
+		} else {
+			x.send();
+		}
 	}
 
 	/* clone an object */

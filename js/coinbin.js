@@ -2,9 +2,9 @@ $(document).ready(function() {
 
 	/* open wallet code */
 
-	var explorer_tx = "https://coinb.in/tx/"
-	var explorer_addr = "https://coinb.in/addr/"
-	var explorer_block = "https://coinb.in/block/"
+	var explorer_tx = "https://chainz.cryptoid.info/blk/tx.dws?"
+	var explorer_addr = "https://chainz.cryptoid.info/blk/address.dws?"
+	var explorer_block = "https://chainz.cryptoid.info/blk/block.dws?"
 
 	var wallet_timer = false;
 
@@ -55,7 +55,7 @@ $(document).ready(function() {
 
 					$("#walletQrCode").html("");
 					var qrcode = new QRCode("walletQrCode");
-					qrcode.makeCode("bitcoin:"+address);
+					qrcode.makeCode("blackcoin:"+address);
 
 					$("#walletKeys .privkey").val(wif);
 					$("#walletKeys .pubkey").val(pubkey);
@@ -91,7 +91,7 @@ $(document).ready(function() {
 
 		$("#walletQrCode").html("");
 		var qrcode = new QRCode("walletQrCode");
-		qrcode.makeCode("bitcoin:");
+		qrcode.makeCode("blackcoin:");
 
 		$("#walletKeys .privkey").val("");
 		$("#walletKeys .pubkey").val("");
@@ -175,10 +175,7 @@ $(document).ready(function() {
 			script = sw.redeemscript;
 		}
 
-		var sequence = 0xffffffff-1;
-		if($("#walletRBF").is(":checked")){
-			sequence = 0xffffffff-2;
-		}
+		var sequence = 0xffffffff;
 
 		tx.addUnspent($("#walletAddress").html(), function(data){
 
@@ -201,10 +198,11 @@ $(document).ready(function() {
 				// and finally broadcast!
 
 				tx2.broadcast(function(data){
-					if($(data).find("result").text()=="1"){
-						$("#walletSendConfirmStatus").removeClass('hidden').addClass('alert-success').html('txid: <a href="https://coinb.in/tx/'+$(data).find("txid").text()+'" target="_blank">'+$(data).find("txid").text()+'</a>');
+					var txid = data.replace(/\n/g,'').replace(/\r/g,'').trim();
+					if(txid.match(/^[a-f0-9]{64}$/i)){
+						$("#walletSendConfirmStatus").removeClass('hidden').addClass('alert-success').html('txid: <a href="https://chainz.cryptoid.info/blk/tx.dws?'+txid+'" target="_blank">'+txid+'</a>');
 					} else {
-						$("#walletSendConfirmStatus").removeClass('hidden').addClass('alert-danger').html(unescape($(data).find("response").text()).replace(/\+/g,' '));
+						$("#walletSendConfirmStatus").removeClass('hidden').addClass('alert-danger').html(' ' + unescape(data).replace(/\+/g,' '));
 						$("#walletSendFailTransaction").removeClass('hidden');
 						$("#walletSendFailTransaction textarea").val(signed);
 						thisbtn.attr('disabled',false);
@@ -215,7 +213,7 @@ $(document).ready(function() {
 
 				}, signed);
 			} else {
-				$("#walletSendConfirmStatus").removeClass("hidden").addClass('alert-danger').html("You have a confirmed balance of "+dvalue+" BTC unable to send "+total+" BTC").fadeOut().fadeIn();
+				$("#walletSendConfirmStatus").removeClass("hidden").addClass('alert-danger').html("You have a confirmed balance of "+dvalue+" BLK unable to send "+total+" BLK").fadeOut().fadeIn();
 				thisbtn.attr('disabled',false);
 			}
 
@@ -305,11 +303,11 @@ $(document).ready(function() {
 			var tx = coinjs.transaction();
 			$("#walletLoader").removeClass("hidden");
 			coinjs.addressBalance($("#walletAddress").html(),function(data){
-				if($(data).find("result").text()==1){
-					var v = $(data).find("balance").text()/100000000;
-					$("#walletBalance").html(v+" BTC").attr('rel',v).fadeOut().fadeIn();
+				var v = parseFloat(data);
+				if(!isNaN(v) && v >= 0){
+					$("#walletBalance").html(v+" BLK").attr('rel',v).fadeOut().fadeIn();
 				} else {
-				$("#walletBalance").html("0.00 BTC").attr('rel',v).fadeOut().fadeIn();
+					$("#walletBalance").html("0.00 BLK").attr('rel','0').fadeOut().fadeIn();
 				}
 
 				$("#walletLoader").addClass("hidden");
@@ -348,7 +346,7 @@ $(document).ready(function() {
 		}
 
 		var paperwallet = window.open();
-		paperwallet.document.write('<h2>BTC PaperWallet</h2><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Address (Share)</h3></div><div style="text-align: center;"><div id="qraddress"></div><p>'+$("#newBitcoinAddress").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Public Key</h3></div><div style="text-align: center;"><div id="qrpubkey"></div><p>'+$("#newPubKey").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Private Key (KEEP SECRET!)</h3></div><div style="text-align: center;"><div id="qrprivkey"></div><p>'+$("#newPrivKey").val()+'</p></div></div>');
+		paperwallet.document.write('<h2>BLK PaperWallet</h2><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Address (Share)</h3></div><div style="text-align: center;"><div id="qraddress"></div><p>'+$("#newBitcoinAddress").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Public Key</h3></div><div style="text-align: center;"><div id="qrpubkey"></div><p>'+$("#newPubKey").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Private Key (KEEP SECRET!)</h3></div><div style="text-align: center;"><div id="qrprivkey"></div><p>'+$("#newPrivKey").val()+'</p></div></div>');
 		paperwallet.document.close();
 		paperwallet.focus();
 		new QRCode(paperwallet.document.getElementById("qraddress"), {text: $("#newBitcoinAddress").val(), width: 125, height: 125});
@@ -409,7 +407,7 @@ $(document).ready(function() {
 		}
 
 		var paperwallet = window.open();
-		paperwallet.document.write('<h2>BTC SegWit PaperWallet</h2><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Address (Share)</h3></div><div style="text-align: center;"><div id="qraddress"></div><p>'+$("#newSegWitAddress").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Public Key</h3></div><div style="text-align: center;"><div id="qrpubkey"></div><p>'+$("#newSegWitPubKey").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Redeem Script</h3></div><div style="text-align: center;"><div id="qrredeem"></div><p>'+$("#newSegWitRedeemScript").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Private Key (KEEP SECRET!)</h3></div><div style="text-align: center;"><div id="qrprivkey"></div><p>'+$("#newSegWitPrivKey").val()+'</p></div></div>');
+		paperwallet.document.write('<h2>BLK SegWit PaperWallet</h2><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Address (Share)</h3></div><div style="text-align: center;"><div id="qraddress"></div><p>'+$("#newSegWitAddress").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Public Key</h3></div><div style="text-align: center;"><div id="qrpubkey"></div><p>'+$("#newSegWitPubKey").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Redeem Script</h3></div><div style="text-align: center;"><div id="qrredeem"></div><p>'+$("#newSegWitRedeemScript").val()+'</p></div></div><hr><div style="margin-top: 5px; margin-bottom: 5px"><div><h3 style="margin-top: 0">Private Key (KEEP SECRET!)</h3></div><div style="text-align: center;"><div id="qrprivkey"></div><p>'+$("#newSegWitPrivKey").val()+'</p></div></div>');
 		paperwallet.document.close();
 		paperwallet.focus();
 		new QRCode(paperwallet.document.getElementById("qraddress"), {text: $("#newSegWitAddress").val(), width: 110, height: 110});
@@ -579,6 +577,8 @@ $(document).ready(function() {
 		var pair = hd.master(s);
 		$("#newHDxpub").val(pair.pubkey);
 		$("#newHDxprv").val(pair.privkey);
+		$("#newHDzpub").val(pair.segwit_pubkey);
+		$("#newHDzprv").val(pair.segwit_privkey);
 
 	});
 
@@ -630,13 +630,16 @@ $(document).ready(function() {
 
 	$("#transactionBtn").click(function(){
 		var tx = coinjs.transaction();
-		var estimatedTxSize = 10; // <4:version><1:txInCount><1:txOutCount><4:nLockTime>
+		var txVersion = $("#txVersion").val()*1;
+		var estimatedTxSize = (txVersion === 1 ? 14 : 10); // v1: <4:version><4:nTime><1:txInCount><1:txOutCount><4:nLockTime> = 14; v2: <4:version><1:txInCount><1:txOutCount><4:nLockTime> = 10
 
 		$("#transactionCreate, #transactionCreateStatus").addClass("hidden");
 
 		if(($("#nLockTime").val()).match(/^[0-9]+$/g)){
 			tx.lock_time = $("#nLockTime").val()*1;
 		}
+
+		tx.version = $("#txVersion").val()*1;
 
 		$("#inputs .row").removeClass('has-error');
 
@@ -652,10 +655,7 @@ $(document).ready(function() {
 			}
 
 			if(!$(o).hasClass("has-error")){
-				var seq = 0xffffffff-1;
-				if($("#txRBF").is(":checked")){
-					seq = 0xffffffff-2;
-				}
+				var seq = 0xffffffff;
 
 				var currentScript = $(".txIdScript",o).val();
 				if (currentScript.match(/^76a914[0-9a-f]{40}88ac$/)) {
@@ -681,9 +681,12 @@ $(document).ready(function() {
 		$.each($("#recipients .row"), function(i,o){
 			var a = ($(".address",o).val());
 			var ad = coinjs.addressDecode(a);
-			if(((a!="") && (ad.version == coinjs.pub || ad.version == coinjs.multisig || ad.type=="bech32")) && $(".amount",o).val()!=""){ // address
-				// P2SH output is 32, P2PKH is 34
-				estimatedTxSize += (ad.version == coinjs.pub ? 34 : 32)
+			if(((a!="") && (ad.version == coinjs.pub || ad.version == coinjs.multisig || ad.type=="bech32")) && $(".amount",o).val()!=""){
+				if(ad.type=="bech32"){
+					estimatedTxSize += 31;
+				} else {
+					estimatedTxSize += (ad.version == coinjs.pub ? 34 : 32);
+				}
 				tx.addoutput(a, $(".amount",o).val());
 			} else if (((a!="") && ad.version === 42) && $(".amount",o).val()!=""){ // stealth address
 				// 1 P2PKH and 1 OP_RETURN with 36 bytes, OP byte, and 8 byte value
@@ -713,8 +716,8 @@ $(document).ready(function() {
 
 				$("#transactionCreate").removeClass("hidden");
 
-				// Check fee against hard 0.01 as well as fluid 200 satoshis per byte calculation.
-				if($("#transactionFee").val()>=0.01 || $("#transactionFee").val()>= estimatedTxSize * 200 * 1e-8){
+				// Check fee against high fee threshold (0.1 BLK hard, 0.0001 BLK/byte proportional)
+				if($("#transactionFee").val()>=0.1 || $("#transactionFee").val()>= estimatedTxSize * 0.0001){
 					$("#modalWarningFeeAmount").html($("#transactionFee").val());
 					$("#modalWarningFee").modal("show");
 				}
@@ -906,36 +909,7 @@ $(document).ready(function() {
 
 		$("#redeemFromBtn").html("Please wait, loading...").attr('disabled',true);
 
-		var host = $(this).attr('rel');
-
-        // api:             blockcypher     blockchair      chain.so
-        // network name     "btc"           "bitcoin"       "BTC"
-        // network name     "ltc"           "litecoin"      "LTC"
-        // network name     "doge"          "dogecoin"      "DOGE"
-
-		if(host=='chain.so_bitcoinmainnet'){
-			listUnspentChainso(redeem, "BTC");
-        } else if(host=='chain.so_litecoin'){
-			listUnspentChainso(redeem, "LTC");
-		} else if(host=='chain.so_dogecoin'){
-			listUnspentChainso(redeem, "DOGE");
-
-		} else if(host=='blockcypher_bitcoinmainnet'){
-			listUnspentBlockcypher(redeem, "btc");
-        } else if(host=='blockcypher_litecoin'){
-			listUnspentBlockcypher(redeem, "ltc");
-		} else if(host=='blockcypher_dogecoin'){
-			listUnspentBlockcypher(redeem, "doge");
-
-		} else if(host=='blockchair_bitcoinmainnet'){
-			listUnspentBlockchair(redeem, "bitcoin");
-        } else if(host=='blockchair_litecoin'){
-			listUnspentBlockchair(redeem, "litecoin");
-		} else if(host=='blockchair_dogecoin'){
-			listUnspentBlockchair(redeem, "dogecoin");
-		} else {
-			listUnspentDefault(redeem);
-		}
+		listUnspentDefault(redeem);
 
 		if($("#redeemFromStatus").hasClass("hidden")) {
 			// An ethical dilemma: Should we automatically set nLockTime?
@@ -1071,31 +1045,37 @@ $(document).ready(function() {
 
 		var tx = coinjs.transaction();
 
-		// unspent from transaction; double spend and RBF.
-
 		if(redeem.from == 'txid'){
 			tx.getTransaction(redeem.addr, function(data){
 
 				$("#redeemFromAddress").removeClass('hidden').html('<span class="glyphicon glyphicon-info-sign"></span> Attempted to rebuild transaction id <a href="'+explorer_tx+redeem.addr+'" target="_blank">'+redeem.addr+'</a>');
 
-				$.each($(data).find("inputs").children(), function(i,o){
-					var tx = $(o).find("txid").text();
-					var n = $(o).find("output_no").text();
-					var amount = (($(o).find("value").text()*1)).toFixed(8);
+				var txData;
+				try {
+					txData = JSON.parse(data);
+				} catch(e) {
+					$("#redeemFromBtn").html("Unable to parse transaction data").attr('disabled',false);
+					return;
+				}
 
-					var scr = $(o).find("script").text();
+				for(var i=0; i<txData.inputs.length; i++){
+					var inp = txData.inputs[i];
+					var txid = inp.received_from ? inp.received_from.tx : '';
+					var n = inp.received_from ? inp.received_from.n : 0;
+					var amount = parseFloat(inp.amount).toFixed(8);
+					var scr = inp.script || '';
 
-					addOutput(tx, n, scr, amount);
-
-				});
+					addOutput(txid, n, scr, amount);
+				}
 
 				$("#recipients .addressRemoveTo").click();
 				$("#recipients .address").val("");
 				$("#recipients .amount").val("");
 
-				$.each($(data).find("outputs").children(), function(i,o){
-					addInput($(o).find("address").text(), $(o).find("value").text());
-				});
+				for(var j=0; j<txData.outputs.length; j++){
+					var out = txData.outputs[j];
+					addInput(out.addr, parseFloat(out.amount).toFixed(8));
+				}
 
 				$("#redeemFromBtn").html("Load").attr('disabled',false);
 				totalInputAmount();
@@ -1112,122 +1092,32 @@ $(document).ready(function() {
 			if(redeem.addr) {
 				$("#redeemFromAddress").removeClass('hidden').html('<span class="glyphicon glyphicon-info-sign"></span> Retrieved unspent inputs from address <a href="'+explorer_addr+redeem.addr+'" target="_blank">'+redeem.addr+'</a>');
 
-				$.each($(data).find("unspent").children(), function(i,o){
-					var tx = $(o).find("tx_hash").text();
-					var n = $(o).find("tx_output_n").text();
-					var script = (redeem.redeemscript==true) ? redeem.decodedRs : $(o).find("script").text();
-					var amount = (($(o).find("value").text()*1)/100000000).toFixed(8);
+				var jsonData;
+				try {
+					jsonData = JSON.parse(data);
+				} catch(e) {
+					$("#redeemFromBtn").html("Unable to parse unspent data").attr('disabled',false);
+					return;
+				}
 
-					addOutput(tx, n, script, amount);
-				});
+				var outputs = jsonData.unspent_outputs || [];
+				for(var i=0; i<outputs.length; i++){
+					var u = outputs[i];
+					var tx = (u.tx_hash).match(/.{1,2}/g).reverse().join("")+'';
+					var n = u.tx_ouput_n;
+					var script = (redeem.redeemscript==true) ? redeem.decodedRs : (u.script || '');
+					var amount = (u.value/100000000).toFixed(8);
+
+					if(tx.match(/^[a-f0-9]+$/)){
+						addOutput(tx, n, script, amount);
+					}
+				}
 			}
 
 			$("#redeemFromBtn").html("Load").attr('disabled',false);
 			totalInputAmount();
 
 			mediatorPayment(redeem);
-		});
-	}
-
-
-	/* retrieve unspent data from blockcypher */
-	function listUnspentBlockcypher(redeem,network){
-		$.ajax ({
-			type: "GET",
-			url: "https://api.blockcypher.com/v1/"+network+"/main/addrs/"+redeem.addr+"?includeScript=true&unspentOnly=true",
-			dataType: "json",
-			error: function(data) {
-				$("#redeemFromStatus").removeClass('hidden').html('<span class="glyphicon glyphicon-exclamation-sign"></span> Unexpected error, unable to retrieve unspent outputs!');
-			},
-			success: function(data) {
-				if (data.address) { // address field will always be present, txrefs is only present if there are UTXOs
-					$("#redeemFromAddress").removeClass('hidden').html('<span class="glyphicon glyphicon-info-sign"></span> Retrieved unspent inputs from address <a href="'+explorer_addr+redeem.addr+'" target="_blank">'+redeem.addr+'</a>');
-					for(var i in data.txrefs){
-						var o = data.txrefs[i];
-						var tx = ((""+o.tx_hash).match(/.{1,2}/g).reverse()).join("")+'';
-						if(tx.match(/^[a-f0-9]+$/)){
-							var n = o.tx_output_n;
-							var script = (redeem.redeemscript==true) ? redeem.decodedRs : o.script;
-							var amount = ((o.value.toString()*1)/100000000).toFixed(8);
-							addOutput(tx, n, script, amount);
-						}
-					}
-				} else {
-					$("#redeemFromStatus").removeClass('hidden').html('<span class="glyphicon glyphicon-exclamation-sign"></span> Unexpected error, unable to retrieve unspent outputs.');
-				}
-			},
-			complete: function(data, status) {
-				$("#redeemFromBtn").html("Load").attr('disabled',false);
-				totalInputAmount();
-			}
-		});
-	}
-
-	/* retrieve unspent data from blockchair */
-	function listUnspentBlockchair(redeem,network){
-		$.ajax ({
-			type: "GET",
-			url: "https://api.blockchair.com/"+network+"/dashboards/address/"+redeem.addr,
-			dataType: "json",
-			error: function(data) {
-				$("#redeemFromStatus").removeClass('hidden').html('<span class="glyphicon glyphicon-exclamation-sign"></span> Unexpected error, unable to retrieve unspent outputs!');
-			},
-			success: function(data) {
-				if((data.context && data.data) && data.context.code =='200'){
-					$("#redeemFromAddress").removeClass('hidden').html('<span class="glyphicon glyphicon-info-sign"></span> Retrieved unspent inputs from address <a href="'+explorer_addr+redeem.addr+'" target="_blank">'+redeem.addr+'</a>');
-					var all_info = data.data[redeem.addr];
-					for(var i in all_info.utxo){
-						var o = all_info.utxo[i];
-						var tx = ((""+o.transaction_hash).match(/.{1,2}/g).reverse()).join("")+'';
-						if(tx.match(/^[a-f0-9]+$/)){
-							var n = o.index;
-							var script = (redeem.redeemscript==true) ? redeem.decodedRs : all_info.address.script_hex;
-							var amount = ((o.value.toString()*1)/100000000).toFixed(8);
-							addOutput(tx, n, script, amount);
-						}
-					}
-				} else {
-					$("#redeemFromStatus").removeClass('hidden').html('<span class="glyphicon glyphicon-exclamation-sign"></span> Unexpected error, unable to retrieve unspent outputs.');
-				}
-			},
-			complete: function(data, status) {
-				$("#redeemFromBtn").html("Load").attr('disabled',false);
-				totalInputAmount();
-			}
-		});
-	}
-
-
-	/* retrieve unspent data from chainso */
-	function listUnspentChainso(redeem, network){
-		$.ajax ({
-			type: "GET",
-			url: "https://chain.so/api/v2/get_tx_unspent/"+network+"/"+redeem.addr,
-			dataType: "json",
-			error: function(data) {
-				$("#redeemFromStatus").removeClass('hidden').html('<span class="glyphicon glyphicon-exclamation-sign"></span> Unexpected error, unable to retrieve unspent outputs!');
-			},
-			success: function(data) {
-				if((data.status && data.data) && data.status=='success'){
-					$("#redeemFromAddress").removeClass('hidden').html('<span class="glyphicon glyphicon-info-sign"></span> Retrieved unspent inputs from address <a href="'+explorer_addr+redeem.addr+'" target="_blank">'+redeem.addr+'</a>');
-					for(var i in data.data.txs){
-						var o = data.data.txs[i];
-						var tx = ((""+o.txid).match(/.{1,2}/g).reverse()).join("")+'';
-						if(tx.match(/^[a-f0-9]+$/)){
-							var n = o.output_no;
-							var script = (redeem.redeemscript==true) ? redeem.decodedRs : o.script_hex;
-							var amount = o.value;
-							addOutput(tx, n, script, amount);
-						}
-					}
-				} else {
-					$("#redeemFromStatus").removeClass('hidden').html('<span class="glyphicon glyphicon-exclamation-sign"></span> Unexpected error, unable to retrieve unspent outputs.');
-				}
-			},
-			complete: function(data, status) {
-				$("#redeemFromBtn").html("Load").attr('disabled',false);
-				totalInputAmount();
-			}
 		});
 	}
 
@@ -1291,24 +1181,24 @@ $(document).ready(function() {
 		rawSubmitDefault(this);
 	});
 
-	// broadcast transaction via coinbin (default)
+	// broadcast transaction via chainz (default)
 	function rawSubmitDefault(btn){ 
 		var thisbtn = btn;		
 		$(thisbtn).val('Please wait, loading...').attr('disabled',true);
 		$.ajax ({
 			type: "POST",
-			url: coinjs.host+'?uid='+coinjs.uid+'&key='+coinjs.key+'&setmodule=bitcoin&request=sendrawtransaction',
-			data: {'rawtx':$("#rawTransaction").val()},
-			dataType: "xml",
+			url: coinjs.host+'?q=pushtx&key='+coinjs.key,
+			data: $("#rawTransaction").val(),
+			contentType: "text/plain",
 			error: function(data) {
 				$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(" There was an error submitting your request, please try again").prepend('<span class="glyphicon glyphicon-exclamation-sign"></span>');
 			},
-                        success: function(data) {
-				$("#rawTransactionStatus").html(unescape($(data).find("response").text()).replace(/\+/g,' ')).removeClass('hidden');
-				if($(data).find("result").text()==1){
-					$("#rawTransactionStatus").addClass('alert-success').removeClass('alert-danger').removeClass("hidden").html(' TXID: ' + $(data).find("txid").text() + '<br> <a href="https://coinb.in/tx/' + $(data).find("txid").text() + '" target="_blank">View on Blockchain</a>');
+			success: function(data) {
+				var txid = data.replace(/\n/g,'').replace(/\r/g,'').trim();
+				if(txid.match(/^[a-f0-9]{64}$/i)){
+					$("#rawTransactionStatus").addClass('alert-success').removeClass('alert-danger').removeClass("hidden").html(' TXID: ' + txid + '<br> <a href="https://chainz.cryptoid.info/blk/tx.dws?' + txid + '" target="_blank">View on Blockchain</a>');
 				} else {
-					$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').prepend('<span class="glyphicon glyphicon-exclamation-sign"></span> ');
+					$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(' ' + unescape(data).replace(/\+/g,' ')).prepend('<span class="glyphicon glyphicon-exclamation-sign"></span> ');
 				}
 			},
 			complete: function(data, status) {
@@ -1318,89 +1208,7 @@ $(document).ready(function() {
 		});
 	}
 
-	// broadcast transaction via chain.so (mainnet)
-	function rawSubmitChainso(thisbtn, network){ 
-		$(thisbtn).val('Please wait, loading...').attr('disabled',true);
-		$.ajax ({
-			type: "POST",
-			url: "https://chain.so/api/v2/send_tx/"+network+"/",
-			data: {"tx_hex":$("#rawTransaction").val()},
-			dataType: "json",
-			error: function(data) {
-				var obj = $.parseJSON(data.responseText);
-				var r = ' ';
-				r += (obj.data.tx_hex) ? obj.data.tx_hex : '';
-				r = (r!='') ? r : ' Failed to broadcast'; // build response 
-				$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(r).prepend('<span class="glyphicon glyphicon-exclamation-sign"></span>');
-			},
-                        success: function(data) {
-				if(data.status && data.data.txid){
-					$("#rawTransactionStatus").addClass('alert-success').removeClass('alert-danger').removeClass("hidden").html(' TXID: ' + data.data.txid + '<br> <a href="https://chain.so/tx/'+network+'/' + data.data.txid + '" target="_blank">View on Blockchain Explorer</a>');
-				} else {
-					$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(' Unexpected error, please try again').prepend('<span class="glyphicon glyphicon-exclamation-sign"></span>');
-				}				
-			},
-			complete: function(data, status) {
-				$("#rawTransactionStatus").fadeOut().fadeIn();
-				$(thisbtn).val('Submit').attr('disabled',false);				
-			}
-		});
-	}
 
-	// broadcast transaction via blockcypher.com (mainnet)
-	function rawSubmitblockcypher(thisbtn, network){ 
-		$(thisbtn).val('Please wait, loading...').attr('disabled',true);
-		$.ajax ({
-			type: "POST",
-			url: "https://api.blockcypher.com/v1/"+network+"/main/txs/push",
-			data: JSON.stringify({"tx":$("#rawTransaction").val()}),
-			error: function(data) {
-				var r = 'Failed to broadcast: error code=' + data.status.toString() + ' ' + data.statusText;
-				$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(r).prepend('<span class="glyphicon glyphicon-exclamation-sign"></span>');
-			},
-                        success: function(data) {
-				if((data.tx) && data.tx.hash){
-					$("#rawTransactionStatus").addClass('alert-success').removeClass('alert-danger').removeClass("hidden")
-                    .html(' TXID: ' + data.tx.hash + '<br> <a href="https://live.blockcypher.com/'+network+'/tx/' + data.tx.hash + '" target="_blank">View on Blockchain Explorer</a>');
-				} else {
-					$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(' Unexpected error, please try again').prepend('<span class="glyphicon glyphicon-exclamation-sign"></span>');
-				}
-			},
-			complete: function(data, status) {
-				$("#rawTransactionStatus").fadeOut().fadeIn();
-				$(thisbtn).val('Submit').attr('disabled',false);				
-			}
-		});
-	}
-
-	// broadcast transaction via blockchair
-	function rawSubmitblockchair(thisbtn, network){
-		$(thisbtn).val('Please wait, loading...').attr('disabled',true);
-                $.ajax ({
-                        type: "POST",
-                        url: "https://api.blockchair.com/"+network+"/push/transaction",
-                        data: {"data":$("#rawTransaction").val()},
-                        dataType: "json",
-                        error: function(data) {
-				var r = 'Failed to broadcast: error code=' + data.status.toString() + ' ' + data.statusText;
-				$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(r).prepend('<span class="glyphicon glyphicon-exclamation-sign"></span>');
-			//	console.error(JSON.stringify(data, null, 4));
-                        },
-                        success: function(data) {
-			//	console.info(JSON.stringify(data, null, 4));
-				if((data.context && data.data) && data.context.code=='200'){
-					$("#rawTransactionStatus").addClass('alert-success').removeClass('alert-danger').removeClass("hidden")
-                    .html(' TXID: ' + data.data.transaction_hash + '<br> <a href="https://blockchair.com/'+network+'/transaction/' + data.data.transaction_hash + '" target="_blank">View on Blockchain Explorer</a>');
-				} else {
-					$("#rawTransactionStatus").addClass('alert-danger').removeClass('alert-success').removeClass("hidden").html(' Unexpected error, please try again').prepend('<span class="glyphicon glyphicon-exclamation-sign"></span>');
-				}
-			},
-			complete: function(data, status) {
-				$("#rawTransactionStatus").fadeOut().fadeIn();
-				$(thisbtn).val('Submit').attr('disabled',false);				
-                        }
-                });
-	}
 
 
 
@@ -1409,13 +1217,26 @@ $(document).ready(function() {
 
 	$("#verifyBtn").click(function(){
 		$(".verifyData").addClass("hidden");
+		$("#verifyAddress .addrInput").val("");
+		$("#verifyAddress .addrHash160").val("");
+		$("#verifyAddress .addrP2PKH").val("");
+		$("#verifyAddress .addrP2SH").val("");
+		$("#verifyAddress .addrBech32").val("");
+		$("#verifyAddress .addrWitnessScript").val("");
+		$("#verifyAddress .verifyAddrCrossRef").addClass("hidden");
 		$("#verifyStatus").hide();
 		if(!decodeRedeemScript()){
 			if(!decodeTransactionScript()){
 				if(!decodePrivKey()){
 					if(!decodePubKey()){
 						if(!decodeHDaddress()){
-							$("#verifyStatus").removeClass('hidden').fadeOut().fadeIn();
+							if(!decodeBech32Address()){
+								if(!decodeHash160()){
+									if(!decodeAddress()){
+										$("#verifyStatus").removeClass('hidden').fadeOut().fadeIn();
+									}
+								}
+							}
 						}
 					}
 				}
@@ -1450,7 +1271,11 @@ $(document).ready(function() {
 			} else if(decode.type == "segwit__"){
 				$("#verifyRsData").removeClass("hidden");
 				$("#verifyRsDataSegWit .segWitAddress").val(decode['address']);
+				var witnessHash = decode.redeemscript.substr(4);
+				var b32 = coinjs.bech32_encode(coinjs.bech32.hrp, [coinjs.bech32.version].concat(coinjs.bech32_convert(Crypto.util.hexToBytes(witnessHash), 8, 5, true)));
+				$("#verifyRsDataSegWit .segWitBech32Address").val(b32);
 				$("#verifyRsDataSegWit").removeClass('hidden');
+				$(".verifyLink").attr('href','?verify='+$("#verifyScript").val());
 				return true;
 			} else if(decode.type == "hodl__") {
 				var d = $("#verifyRsDataHodl .date").data("DateTimePicker");
@@ -1473,7 +1298,6 @@ $(document).ready(function() {
 			$("#verifyTransactionData .transactionVersion").html(decode['version']);
 			$("#verifyTransactionData .transactionSize").html(decode.size()+' <i>bytes</i>');
 			$("#verifyTransactionData .transactionLockTime").html(decode['lock_time']);
-			$("#verifyTransactionData .transactionRBF").hide();
 			$("#verifyTransactionData .transactionSegWit").hide();
 			if (decode.witness.length>=1) {
 				$("#verifyTransactionData .transactionSegWit").show();
@@ -1503,11 +1327,6 @@ $(document).ready(function() {
 				}
 				h += '</td>';
 				h += '</tr>';
-
-				//debug
-				if(parseInt(o.sequence)<(0xFFFFFFFF-1)){
-					$("#verifyTransactionData .transactionRBF").show();
-				}
 			});
 
 			$(h).appendTo("#verifyTransactionData .ins tbody");
@@ -1617,6 +1436,71 @@ $(document).ready(function() {
 		}
 	}
 
+	function showAddressCrossRefs(hash160Hex){
+		var h = hash160Hex.toLowerCase();
+		var p2pkh = (function(h){
+			var x = Crypto.util.hexToBytes(h);
+			x.unshift(coinjs.pub);
+			var r = Crypto.SHA256(Crypto.SHA256(x,{asBytes:true}),{asBytes:true});
+			return coinjs.base58encode(x.concat(r.slice(0,4)));
+		})(h);
+		var p2sh = (function(h){
+			var x = Crypto.util.hexToBytes(h);
+			x.unshift(coinjs.multisig);
+			var r = Crypto.SHA256(Crypto.SHA256(x,{asBytes:true}),{asBytes:true});
+			return coinjs.base58encode(x.concat(r.slice(0,4)));
+		})(h);
+		var b32 = coinjs.bech32_encode(coinjs.bech32.hrp, [coinjs.bech32.version].concat(coinjs.bech32_convert(Crypto.util.hexToBytes(h), 8, 5, true)));
+		$("#verifyAddress .addrP2PKH").val(p2pkh);
+		$("#verifyAddress .addrP2SH").val(p2sh);
+		$("#verifyAddress .addrBech32").val(b32);
+		$("#verifyAddress .addrWitnessScript").val('0014' + h);
+		$("#verifyAddress .verifyAddrCrossRef").removeClass('hidden');
+	}
+
+	function decodeHash160(){
+		var s = $("#verifyScript").val().trim();
+		if(!s.match(/^[0-9a-fA-F]{40}$/)) return false;
+		$("#verifyAddress .addressType").html('Hash160');
+		$("#verifyAddress .addrInput").val(s);
+		$("#verifyAddress .addrHash160").val(s);
+		showAddressCrossRefs(s);
+		$("#verifyAddress").removeClass("hidden");
+		$(".verifyLink").attr('href','?verify='+$("#verifyScript").val());
+		return true;
+	}
+
+	function decodeAddress(){
+		var addr = $("#verifyScript").val().trim();
+		var decode = coinjs.addressDecode(addr);
+		if(decode && (decode.type == 'standard' || decode.type == 'multisig' || decode.type == 'other')){
+			$("#verifyAddress .addressType").html(decode.type.charAt(0).toUpperCase() + decode.type.slice(1) + ' (version: 0x' + (('00' + decode.version.toString(16)).slice(-2)) + ')');
+			$("#verifyAddress .addrInput").val(addr);
+			$("#verifyAddress .addrHash160").val(Crypto.util.bytesToHex(decode.bytes));
+			showAddressCrossRefs(Crypto.util.bytesToHex(decode.bytes));
+			$("#verifyAddress").removeClass("hidden");
+			$(".verifyLink").attr('href','?verify='+$("#verifyScript").val());
+			return true;
+		}
+		return false;
+	}
+
+	function decodeBech32Address(){
+		var addr = $("#verifyScript").val().trim();
+		var decode = coinjs.addressDecode(addr);
+		if(decode && decode.type == 'bech32'){
+			var hash160 = decode.redeemscript;
+			$("#verifyAddress .addressType").html('Bech32');
+			$("#verifyAddress .addrInput").val(addr);
+			$("#verifyAddress .addrHash160").val(hash160);
+			showAddressCrossRefs(hash160);
+			$("#verifyAddress").removeClass("hidden");
+			$(".verifyLink").attr('href','?verify='+$("#verifyScript").val());
+			return true;
+		}
+		return false;
+	}
+
 	function decodeHDaddress(){
 		coinjs.compressed = true;
 		var s = $("#verifyScript").val();
@@ -1624,7 +1508,13 @@ $(document).ready(function() {
 			var hex = Crypto.util.bytesToHex((coinjs.base58decode(s)).slice(0,4));
 			var hex_cmp_prv = Crypto.util.bytesToHex((coinjs.numToBytes(coinjs.hdkey.prv,4)).reverse());
 			var hex_cmp_pub = Crypto.util.bytesToHex((coinjs.numToBytes(coinjs.hdkey.pub,4)).reverse());
-			if(hex == hex_cmp_prv || hex == hex_cmp_pub){
+			var hex_cmp_segwit_prv = Crypto.util.bytesToHex((coinjs.numToBytes(coinjs.hdkey_segwit.prv,4)).reverse());
+			var hex_cmp_segwit_pub = Crypto.util.bytesToHex((coinjs.numToBytes(coinjs.hdkey_segwit.pub,4)).reverse());
+			var isSegwit = false;
+			if(hex == hex_cmp_segwit_prv || hex == hex_cmp_segwit_pub){
+				isSegwit = true;
+			}
+			if(hex == hex_cmp_prv || hex == hex_cmp_pub || isSegwit){
 				var hd = coinjs.hd(s);
 				$("#verifyHDaddress .hdKey").html(s);
 				$("#verifyHDaddress .chain_code").val(Crypto.util.bytesToHex(hd.chain_code));
@@ -1632,8 +1522,19 @@ $(document).ready(function() {
 				$("#verifyHDaddress .version").val('0x'+(hd.version).toString(16));
 				$("#verifyHDaddress .child_index").val(hd.child_index);
 				$("#verifyHDaddress .hdwifkey").val((hd.keys.wif)?hd.keys.wif:'');
-				$("#verifyHDaddress .key_type").html((((hd.depth==0 && hd.child_index==0)?'Master':'Derived')+' '+hd.type).toLowerCase());
+				$("#verifyHDaddress .key_type").html((((hd.depth==0 && hd.child_index==0)?'Master':'Derived')+' '+hd.type+(isSegwit?' (segwit)':'')).toLowerCase());
 				$("#verifyHDaddress .parent_fingerprint").val(Crypto.util.bytesToHex(hd.parent_fingerprint));
+				$("#verifyHDaddress").attr('data-segwit', isSegwit ? 'true' : 'false');
+				if(isSegwit){
+					$("#hdpathtype option[value='bip44']").hide();
+					$("#hdpathtype option[value='bip84']").show();
+				} else {
+					$("#hdpathtype option[value='bip44']").show();
+					$("#hdpathtype option[value='bip84']").hide();
+				}
+				if($("#hdpathtype option:selected").is(':hidden')){
+					$("#hdpathtype").val('simple');
+				}
 				$("#verifyHDaddress .derived_data table tbody").html("");
 				deriveHDaddress();
 				$(".verifyLink").attr('href','?verify='+$("#verifyScript").val());
@@ -1646,23 +1547,39 @@ $(document).ready(function() {
 	}
 
 	function deriveHDaddress() {
-		var hd = coinjs.hd($("#verifyHDaddress .hdKey").html());
+		var s = $("#verifyHDaddress .hdKey").html();
+		var hd = coinjs.hd(s);
+		var isSegwit = $("#verifyHDaddress").attr('data-segwit') === 'true';
 		var index_start = $("#verifyHDaddress .derivation_index_start").val()*1;
 		var index_end = $("#verifyHDaddress .derivation_index_end").val()*1;
+		var pathType = $("#hdpathtype option:selected").val();
 		var html = '';
 		$("#verifyHDaddress .derived_data table tbody").html("");
 		for(var i=index_start;i<=index_end;i++){
-			if($("#hdpathtype option:selected").val()=='simple'){
+			if(pathType=='simple'){
 				var derived = hd.derive(i);
+			} else if(pathType=='bip44'){
+				var derived = hd.derive_path("m/44'/10'/0'/0/"+i);
+			} else if(pathType=='bip84'){
+				var derived = hd.derive_path("m/84'/10'/0'/0/"+i);
 			} else {
 				var derived = hd.derive_path(($("#hdpath input").val().replace(/\/+$/, ""))+'/'+i);
 			}
+			var addr = derived.keys.address;
+			var wif = (derived.keys.wif)?derived.keys.wif:'';
+			if(isSegwit && derived.keys.pubkey){
+				var sw = coinjs.bech32Address(derived.keys.pubkey);
+				addr = sw.address;
+				wif = derived.keys.wif;
+			}
+			var ext_pub = isSegwit ? (derived.keys_extended.segwit_pubkey || derived.keys_extended.pubkey) : derived.keys_extended.pubkey;
+			var ext_prv = isSegwit ? (derived.keys_extended.segwit_privkey || derived.keys_extended.privkey) : derived.keys_extended.privkey;
 			html += '<tr>';
 			html += '<td>'+i+'</td>';
-			html += '<td><input type="text" class="form-control" value="'+derived.keys.address+'" readonly></td>';
-			html += '<td><input type="text" class="form-control" value="'+((derived.keys.wif)?derived.keys.wif:'')+'" readonly></td>';
-			html += '<td><input type="text" class="form-control" value="'+derived.keys_extended.pubkey+'" readonly></td>';
-			html += '<td><input type="text" class="form-control" value="'+((derived.keys_extended.privkey)?derived.keys_extended.privkey:'')+'" readonly></td>';
+			html += '<td><input type="text" class="form-control" value="'+addr+'" readonly></td>';
+			html += '<td><input type="text" class="form-control" value="'+wif+'" readonly></td>';
+			html += '<td><input type="text" class="form-control" value="'+ext_pub+'" readonly></td>';
+			html += '<td><input type="text" class="form-control" value="'+((ext_prv)?ext_prv:'')+'" readonly></td>';
 			html += '</tr>';
 		}
 		$(html).appendTo("#verifyHDaddress .derived_data table tbody");
@@ -1670,7 +1587,12 @@ $(document).ready(function() {
 
 
 	$("#hdpathtype").change(function(){
-		if($(this).val()=='simple'){
+		var val = $(this).val();
+		if(val=='simple'){
+			$("#hdpath").removeClass().addClass("hidden");
+		} else if(val=='bip44'){
+			$("#hdpath").removeClass().addClass("hidden");
+		} else if(val=='bip84'){
 			$("#hdpath").removeClass().addClass("hidden");
 		} else {
 			$("#hdpath").removeClass();
@@ -1781,7 +1703,7 @@ $(document).ready(function() {
 			}
 		} else {
 			var qrcode = new QRCode("qrcode");
-			qrstr = "bitcoin:"+$('.address',thisbtn).val();
+			qrstr = "blackcoin:"+$('.address',thisbtn).val();
 		}
 
 		if(qrstr){
@@ -1863,14 +1785,6 @@ $(document).ready(function() {
 			configureBroadcast();
 			configureGetUnspentTx();
 
-            if (coinjs.pub == 0x30){   // LTC
-                explorer_addr = "https://chain.so/address/LTC/";
-                coinjs.bech32.hrp = "ltc";
-            }
-            else if (coinjs.pub == 0x1e){   // DOGE
-                explorer_addr = "https://chain.so/address/DOGE/";
-            }
-
 			$("#statusSettings").addClass("alert-success").removeClass("hidden").html("<span class=\"glyphicon glyphicon-ok\"></span> Settings updates successfully").fadeOut().fadeIn();	
 		} else {
 			$("#statusSettings").addClass("alert-danger").removeClass("hidden").html("There is an error with one or more of your settings");	
@@ -1884,7 +1798,7 @@ $(document).ready(function() {
 		// deal with broadcasting settings
 		if(o[5]=="false"){
 			$("#coinjs_broadcast, #rawTransaction, #rawSubmitBtn, #openBtn").attr('disabled',true);
-			$("#coinjs_broadcast").val("coinb.in");			
+			$("#coinjs_broadcast").val("chainz");			
 		} else {
 			$("#coinjs_broadcast").val(o[5]);
 			$("#coinjs_broadcast, #rawTransaction, #rawSubmitBtn, #openBtn").attr('disabled',false);
@@ -1893,7 +1807,7 @@ $(document).ready(function() {
 		// deal with unspent output settings
 		if(o[6]=="false"){
 			$("#coinjs_utxo, #redeemFrom, #redeemFromBtn, #openBtn, .qrcodeScanner").attr('disabled',true);			
-			$("#coinjs_utxo").val("coinb.in");
+			$("#coinjs_utxo").val("chainz");
 		} else {
 			$("#coinjs_utxo").val(o[6]);
 			$("#coinjs_utxo, #redeemFrom, #redeemFromBtn, #openBtn, .qrcodeScanner").attr('disabled',false);
@@ -1915,55 +1829,10 @@ $(document).ready(function() {
 	});
 
 	function configureBroadcast(){
-		var host = $("#coinjs_broadcast option:selected").val();
-
-        // api:             blockcypher     blockchair      chain.so
-        // network name     "btc"           "bitcoin"       "BTC"
-        // network name     "ltc"           "litecoin"      "LTC"
-        // network name     "doge"          "dogecoin"      "DOGE"
-
 		$("#rawSubmitBtn").unbind("");
-		if(host=="chain.so_bitcoinmainnet"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitChainso(this, "BTC");
-			});
-		} else if(host=="chain.so_litecoin"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitChainso(this, "LTC");
-			});
-		} else if(host=="chain.so_dogecoin"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitChainso(this, "DOGE");
-			});
-		} else if(host=="blockcypher_bitcoinmainnet"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitblockcypher(this, "btc");
-			});
-		} else if(host=="blockcypher_litecoin"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitblockcypher(this, "ltc");
-			});
-		} else if(host=="blockcypher_dogecoin"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitblockcypher(this, "doge");
-			});
-		} else if(host=="blockchair_bitcoinmainnet"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitblockchair(this, "bitcoin");
-			});
-		} else if(host=="blockchair_litecoin"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitblockchair(this, "litecoin");
-			});
-		} else if(host=="blockchair_dogecoin"){
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitblockchair(this, "dogecoin");
-			});
-		} else {
-			$("#rawSubmitBtn").click(function(){
-				rawSubmitDefault(this); // revert to default
-			});
-		}
+		$("#rawSubmitBtn").click(function(){
+			rawSubmitDefault(this);
+		});
 	}
 
 	function configureGetUnspentTx(){
@@ -2126,7 +1995,12 @@ $(document).ready(function() {
 				$("#fees .txoutputs .p2sh .outputno").html(($("#fees .txoutputs .p2sh .outputno").html()*1)+1);
 				$("#fees .txoutputs .p2sh .bytes").html(($("#fees .txoutputs .p2sh .bytes").html()*1)+32);
 				$("#fees .txo_p2sh").val(($("#fees .txo_p2sh").val()*1)+1);
-			} 
+			} else if (deserialized.outs[i].script.buffer[0]==0){
+				// bech32/segwit output (OP_0 <push> <hash>)
+				$("#fees .txoutputs .p2pkh .outputno").html(($("#fees .txoutputs .p2pkh .outputno").html()*1)+1);
+				$("#fees .txoutputs .p2pkh .bytes").html(($("#fees .txoutputs .p2pkh .bytes").html()*1)+31);
+				$("#fees .txo_p2pkh").val(($("#fees .txo_p2pkh").val()*1)+1);
+			}
 		}
 
 		 feeStats();
@@ -2160,8 +2034,11 @@ $(document).ready(function() {
 
 		var totalBytes = 10 + outputsBytes + inputsBytes;
 		if((!isNaN($("#fees .feeSatByte:first").html())) && totalBytes > 10){
-			var recommendedFee = ((totalBytes * $(".feeSatByte").html())/100000000).toFixed(8);
-			$(".recommendedFee").html(recommendedFee);
+			var feeRate = $(".feeSatByte").html()*1;
+			var minFee = 0.0001;
+			var recommendedFee = (totalBytes <= 100) ? minFee : (totalBytes * feeRate / 1000);
+			if(recommendedFee < minFee) recommendedFee = minFee;
+			$(".recommendedFee").html(recommendedFee.toFixed(8));
 			$(".feeTxSize").html(totalBytes);
 		} else {
 			$(".recommendedFee").html((0).toFixed(8));
@@ -2171,28 +2048,17 @@ $(document).ready(function() {
 
 	function feeStats(){
 		$("#feeStatsReload").attr('disabled',true);
-		$.ajax ({
-			type: "GET",
-			url: "https://coinb.in/api/?uid=1&key=12345678901234567890123456789012&setmodule=fees&request=stats",
-			dataType: "xml",
-			error: function(data) {
-			},
-			success: function(data) {
-				$("#fees .recommended .blockHeight").html('<a href="https://coinb.in/height/'+$(data).find("height").text()+'" target="_blank">'+$(data).find("height").text()+'</a>');
-				$("#fees .recommended .blockHash").html($(data).find("block").text());
-				$("#fees .recommended .blockTime").html($(data).find("timestamp").text());
-				$("#fees .recommended .blockDateTime").html(unescape($(data).find("datetime").text()).replace(/\+/g,' '));
-				$("#fees .recommended .txId").html('<a href="https://coinb.in/tx/'+$(data).find("txid").text()+'" target="_blank">'+$(data).find("txid").text()+'</a>');
-				$("#fees .recommended .txSize").html($(data).find("txsize").text());
-				$("#fees .recommended .txFee").html($(data).find("txfee").text());
-				$("#fees .feeSatByte").html($(data).find("satbyte").text());
+		$(".feeSatByte").html("0.001");
+		$("#fees .recommended .blockHeight").html("Static fee rate");
+		$("#fees .recommended .blockHash").html("-");
+		$("#fees .recommended .blockTime").html("-");
+		$("#fees .recommended .blockDateTime").html("-");
+		$("#fees .recommended .txId").html("-");
+		$("#fees .recommended .txSize").html("-");
+		$("#fees .recommended .txFee").html("0.001 BLK/kB");
 
-				mathFees();
-			},
-			complete: function(data, status){
-				$("#feeStatsReload").attr('disabled', false);
-			}
-		});
+		mathFees();
+		$("#feeStatsReload").attr('disabled', false);
 	}
 
 	/* capture mouse movement to add entropy */
